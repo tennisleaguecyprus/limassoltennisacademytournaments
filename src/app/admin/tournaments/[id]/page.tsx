@@ -13,7 +13,7 @@ import {
   formatMatchScoreDisplay,
   formatMatchSetupLabel,
   getMatchStandingContribution,
-  isBestOfThreeSuperTiebreak,
+  isBestOfThree,
   parseMatchSetupType,
   resolveNumberOfSets,
 } from "@/lib/match-setup";
@@ -369,7 +369,7 @@ async function updateRoundRobinRules(formData: FormData) {
   const qualifiedPerGroup = Number.isNaN(parsedQualifiedPerGroup) ? null : parsedQualifiedPerGroup;
   const matchSetupType = parseMatchSetupType(matchSetupTypeRaw);
   const parsedNumberOfSets = numberOfSetsRaw ? Number.parseInt(numberOfSetsRaw, 10) : null;
-  const numberOfSets = isBestOfThreeSuperTiebreak(matchSetupType)
+  const numberOfSets = isBestOfThree(matchSetupType)
     ? 3
     : Number.isNaN(parsedNumberOfSets ?? Number.NaN)
       ? null
@@ -856,7 +856,7 @@ export default async function TournamentControlPage({ params, searchParams }: Pa
   };
 
   const isDoubles = tournament.eventType === EventType.DOUBLES;
-  const useSetsScoring = isBestOfThreeSuperTiebreak(tournament.matchSetupType);
+  const useSetsScoring = isBestOfThree(tournament.matchSetupType);
   const entryLabel = entriesLabel(tournament.eventType);
   const entryLabelLower = entriesLabel(tournament.eventType, false);
 
@@ -1586,7 +1586,7 @@ export default async function TournamentControlPage({ params, searchParams }: Pa
                       defaultChecked={tournament.standingsUseGamePoints}
                     />
                     <span>
-                      {isBestOfThreeSuperTiebreak(tournament.matchSetupType)
+                      {isBestOfThree(tournament.matchSetupType)
                         ? "Use set points for standings (each player/team gets points equal to sets won)"
                         : "Use game points for standings (player gets points equal to games won)"}
                     </span>

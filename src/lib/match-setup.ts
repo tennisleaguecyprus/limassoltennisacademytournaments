@@ -5,6 +5,10 @@ export function parseMatchSetupType(raw: string): MatchSetupType {
     return MatchSetupType.SHORT_SET_TO_4;
   }
 
+  if (raw === MatchSetupType.BEST_OF_3) {
+    return MatchSetupType.BEST_OF_3;
+  }
+
   if (raw === MatchSetupType.BEST_OF_3_SUPER_TIEBREAK) {
     return MatchSetupType.BEST_OF_3_SUPER_TIEBREAK;
   }
@@ -16,10 +20,19 @@ export function isBestOfThreeSuperTiebreak(matchSetupType: MatchSetupType): bool
   return matchSetupType === MatchSetupType.BEST_OF_3_SUPER_TIEBREAK;
 }
 
+export function isBestOfThree(matchSetupType: MatchSetupType): boolean {
+  return (
+    matchSetupType === MatchSetupType.BEST_OF_3 ||
+    matchSetupType === MatchSetupType.BEST_OF_3_SUPER_TIEBREAK
+  );
+}
+
 export function formatMatchSetupLabel(matchSetupType: MatchSetupType): string {
   switch (matchSetupType) {
     case MatchSetupType.SHORT_SET_TO_4:
       return "Short Set (to 4)";
+    case MatchSetupType.BEST_OF_3:
+      return "Best of 3 (normal sets)";
     case MatchSetupType.BEST_OF_3_SUPER_TIEBREAK:
       return "Best of 3 (super tie-break)";
     default:
@@ -28,7 +41,7 @@ export function formatMatchSetupLabel(matchSetupType: MatchSetupType): string {
 }
 
 export function resolveNumberOfSets(matchSetupType: MatchSetupType, numberOfSets: number): number {
-  if (isBestOfThreeSuperTiebreak(matchSetupType)) {
+  if (isBestOfThree(matchSetupType)) {
     return 3;
   }
 
@@ -39,15 +52,17 @@ export function getMatchSetupRulesDescription(matchSetupType: MatchSetupType): s
   switch (matchSetupType) {
     case MatchSetupType.SHORT_SET_TO_4:
       return "Short Set rule: 1 set up to 4 games. At 4-4, a tie-break is played to decide the winner. Enter the exact set score (for example 4-2).";
+    case MatchSetupType.BEST_OF_3:
+      return "Best of 3 normal sets: first to 2 sets wins (2-0 or 2-1). Enter exact set scores (for example 6-4 6-2, or 6-4 3-6 7-5). The deciding set is a full set, not a match tie-break.";
     case MatchSetupType.BEST_OF_3_SUPER_TIEBREAK:
-      return "Best of 3 sets: first to 2 sets wins (2-0 or 2-1). Enter exact set scores (for example 6-4 6-2, or 6-4 3-6 10-8 for the super tie-break). Standings use real games won/lost from those sets.";
+      return "Best of 3 sets: first to 2 sets wins (2-0 or 2-1). Enter exact set scores (for example 6-4 6-2). If sets are 1-1, enter either a match tie-break (for example 10-8) or a full third set (for example 7-5). Standings use real games won/lost from those sets.";
     default:
       return "Normal Set: enter exact set scores (for example 6-4 6-2). Standings use real games won/lost.";
   }
 }
 
 export function getScoreInputLabel(matchSetupType: MatchSetupType): string {
-  return isBestOfThreeSuperTiebreak(matchSetupType) ? "Set scores" : "Games";
+  return isBestOfThree(matchSetupType) ? "Set scores" : "Games";
 }
 
 export function isValidBestOfThreeSetsScore(homeSets: number, awaySets: number): boolean {
@@ -68,7 +83,7 @@ export function validateMatchScoreForSave(
     return false;
   }
 
-  if (isBestOfThreeSuperTiebreak(matchSetupType)) {
+  if (isBestOfThree(matchSetupType)) {
     return isValidBestOfThreeSetsScore(homeScore, awayScore);
   }
 
@@ -148,11 +163,14 @@ function resolveSetSide(
   if (homeGames === awayGames) return null;
 
   if (isDecidingSuperTiebreak) {
-    return isValidDecidingSuperTiebreak(homeGames, awayGames)
-      ? homeGames > awayGames
-        ? "home"
-        : "away"
-      : null;
+    // Match tie-break (e.g. 10-8) or a full third set (e.g. 6-4 / 7-5).
+    if (isValidDecidingSuperTiebreak(homeGames, awayGames)) {
+      return homeGames > awayGames ? "home" : "away";
+    }
+    if (isValidStandardSetGames(Math.max(homeGames, awayGames), Math.min(homeGames, awayGames))) {
+      return homeGames > awayGames ? "home" : "away";
+    }
+    return null;
   }
 
   const homeWins = homeGames > awayGames;
@@ -204,7 +222,11 @@ export function parseDetailedMatchSetScores(
       isDecidingSuper,
     );
     if (!winner) {
-      return { ...empty, error: `Set ${i + 1} score is invalid.` };
+      const decidingHint =
+        isDecidingSuper
+          ? " For a deciding set, enter a full set (e.g. 7-5) or a match tie-break (e.g. 10-8)."
+          : "";
+      return { ...empty, error: `Set ${i + 1} score is invalid.${decidingHint}` };
     }
 
     homeGamesTotal += set.homeGames;
@@ -213,7 +235,7 @@ export function parseDetailedMatchSetScores(
     else awaySets += 1;
   }
 
-  if (isBestOfThreeSuperTiebreak(matchSetupType)) {
+  if (isBestOfThree(matchSetupType)) {
     if (!isValidBestOfThreeSetsScore(homeSets, awaySets)) {
       return { ...empty, error: "Best of 3 must finish 2-0 or 2-1. Enter exact set scores." };
     }
@@ -278,8 +300,8 @@ export function getMatchStandingContribution(
       awayGamesForStandings: awayGames,
       homeWon,
       awayWon,
-      homePoints: isBestOfThreeSuperTiebreak(matchSetupType) ? homeSets : homeGames,
-      awayPoints: isBestOfThreeSuperTiebreak(matchSetupType) ? awaySets : awayGames,
+      homePoints: isBestOfThree(matchSetupType) ? homeSets : homeGames,
+      awayPoints: isBestOfThree(matchSetupType) ? awaySets : awayGames,
     };
   }
 
@@ -288,11 +310,7 @@ export function getMatchStandingContribution(
   }
 
   // Legacy best-of-3 entries stored only sets (2-0 / 2-1).
-  if (
-    isBestOfThreeSuperTiebreak(matchSetupType) &&
-    match.homeGames <= 2 &&
-    match.awayGames <= 2
-  ) {
+  if (isBestOfThree(matchSetupType) && match.homeGames <= 2 && match.awayGames <= 2) {
     return {
       homeGamesForStandings: 0,
       awayGamesForStandings: 0,
@@ -341,7 +359,7 @@ export function formatMatchScoreDisplay(
 
   const score = `${homeGames} - ${awayGames}`;
 
-  if (isBestOfThreeSuperTiebreak(matchSetupType) && homeGames <= 2 && awayGames <= 2) {
+  if (isBestOfThree(matchSetupType) && homeGames <= 2 && awayGames <= 2) {
     return `${score} (sets)`;
   }
 

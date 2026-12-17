@@ -6,6 +6,10 @@ import { buildScheduledAt, parseCourt } from "@/lib/match-schedule";
 import { parseDetailedMatchSetScores } from "@/lib/match-setup";
 import { prisma } from "@/lib/prisma";
 
+export type MatchResultActionState = {
+  error: string | null;
+};
+
 function readOptionalScoreInt(formData: FormData, key: string): number | null {
   const raw = String(formData.get(key) ?? "").trim();
   if (!raw) return null;
@@ -13,7 +17,7 @@ function readOptionalScoreInt(formData: FormData, key: string): number | null {
   return Number.isNaN(value) ? null : value;
 }
 
-export async function updateMatchResult(formData: FormData) {
+export async function updateMatchResult(formData: FormData): Promise<MatchResultActionState> {
   const matchId = String(formData.get("matchId") ?? "");
   const tournamentId = String(formData.get("tournamentId") ?? "");
   const homePlayerId = String(formData.get("homePlayerId") ?? "");
@@ -23,7 +27,7 @@ export async function updateMatchResult(formData: FormData) {
   const scoresOnly = String(formData.get("scoresOnly") ?? "") === "1";
 
   if (!matchId || !tournamentId || !homePlayerId || !awayPlayerId) {
-    return;
+    return { error: "Missing match details. Please refresh and try again." };
   }
 
   const existingMatch = await prisma.match.findUnique({
@@ -54,7 +58,7 @@ export async function updateMatchResult(formData: FormData) {
     existingMatch.homePlayerId !== homePlayerId ||
     existingMatch.awayPlayerId !== awayPlayerId
   ) {
-    return;
+    return { error: "Match not found. Please refresh and try again." };
   }
 
   const tournament = await prisma.tournament.findUnique({
@@ -63,7 +67,7 @@ export async function updateMatchResult(formData: FormData) {
   });
 
   if (!tournament) {
-    return;
+    return { error: "Tournament not found." };
   }
 
   let homeGames = existingMatch.homeGames;
@@ -95,14 +99,14 @@ export async function updateMatchResult(formData: FormData) {
 
   if (anySetScoreEntered) {
     if (parsedSet1Home == null || parsedSet1Away == null) {
-      return;
+      return { error: "Enter Set 1 score for both players." };
     }
 
     if (
       (parsedSet2Home == null) !== (parsedSet2Away == null) ||
       (parsedSet3Home == null) !== (parsedSet3Away == null)
     ) {
-      return;
+      return { error: "Enter both sides of each set score (home and away)." };
     }
 
     const set2 =
@@ -124,7 +128,7 @@ export async function updateMatchResult(formData: FormData) {
     );
 
     if (parsed.error) {
-      return;
+      return { error: parsed.error };
     }
 
     set1HomeGames = parsedSet1Home;
@@ -168,6 +172,7 @@ export async function updateMatchResult(formData: FormData) {
 
   revalidatePath(`/admin/tournaments/${tournamentId}`);
   revalidatePath(`/tournaments/${tournamentId}`);
+  return { error: null };
 }
 
 const clearedScoreData = {
@@ -184,14 +189,14 @@ const clearedScoreData = {
   winnerId: null,
 };
 
-export async function clearMatchScore(formData: FormData) {
+export async function clearMatchScore(formData: FormData): Promise<MatchResultActionState> {
   const matchId = String(formData.get("matchId") ?? "");
   const tournamentId = String(formData.get("tournamentId") ?? "");
   const homePlayerId = String(formData.get("homePlayerId") ?? "");
   const awayPlayerId = String(formData.get("awayPlayerId") ?? "");
 
   if (!matchId || !tournamentId || !homePlayerId || !awayPlayerId) {
-    return;
+    return { error: "Missing match details. Please refresh and try again." };
   }
 
   const existingMatch = await prisma.match.findUnique({
@@ -209,7 +214,7 @@ export async function clearMatchScore(formData: FormData) {
     existingMatch.homePlayerId !== homePlayerId ||
     existingMatch.awayPlayerId !== awayPlayerId
   ) {
-    return;
+    return { error: "Match not found. Please refresh and try again." };
   }
 
   await prisma.match.update({
@@ -221,6 +226,7 @@ export async function clearMatchScore(formData: FormData) {
 
   revalidatePath(`/admin/tournaments/${tournamentId}`);
   revalidatePath(`/tournaments/${tournamentId}`);
+  return { error: null };
 }
 
 async function syncKnockoutFinalFromSemis(tournamentId: string, matchId: string) {

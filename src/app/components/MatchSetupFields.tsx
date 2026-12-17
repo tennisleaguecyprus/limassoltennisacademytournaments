@@ -3,7 +3,7 @@
 import { MatchSetupType } from "@prisma/client";
 import { useEffect, useState } from "react";
 
-import { getMatchSetupRulesDescription } from "@/lib/match-setup";
+import { getMatchSetupRulesDescription, isBestOfThree } from "@/lib/match-setup";
 
 type MatchSetupFieldsProps = {
   initialMatchSetupType: MatchSetupType;
@@ -16,13 +16,13 @@ export default function MatchSetupFields({
 }: MatchSetupFieldsProps) {
   const [matchSetupType, setMatchSetupType] = useState(initialMatchSetupType);
   const [numberOfSets, setNumberOfSets] = useState(initialNumberOfSets);
-  const isBestOfThree = matchSetupType === MatchSetupType.BEST_OF_3_SUPER_TIEBREAK;
+  const locksToThreeSets = isBestOfThree(matchSetupType);
 
   useEffect(() => {
-    if (isBestOfThree) {
+    if (locksToThreeSets) {
       setNumberOfSets(3);
     }
-  }, [isBestOfThree]);
+  }, [locksToThreeSets]);
 
   return (
     <>
@@ -36,6 +36,7 @@ export default function MatchSetupFields({
         >
           <option value={MatchSetupType.NORMAL_SET}>Normal Set</option>
           <option value={MatchSetupType.SHORT_SET_TO_4}>Short Set (1 set to 4)</option>
+          <option value={MatchSetupType.BEST_OF_3}>Best of 3 sets (normal)</option>
           <option value={MatchSetupType.BEST_OF_3_SUPER_TIEBREAK}>
             Best of 3 sets (super tie-break at 1-1)
           </option>
@@ -49,7 +50,7 @@ export default function MatchSetupFields({
           min={1}
           max={5}
           value={numberOfSets}
-          readOnly={isBestOfThree}
+          readOnly={locksToThreeSets}
           onChange={(event) => setNumberOfSets(Number.parseInt(event.target.value, 10) || 1)}
           className="rounded-md border border-black/15 bg-transparent px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-zinc-500 disabled:cursor-not-allowed disabled:opacity-70 dark:border-white/20"
         />
