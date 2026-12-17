@@ -1,5 +1,5 @@
 import MatchResultForm from "@/app/components/MatchResultForm";
-import { formatMatchScoreDisplay } from "@/lib/match-setup";
+import { formatMatchScoreDisplay, isBestOfThreeSuperTiebreak } from "@/lib/match-setup";
 import { clearMatchScore, updateMatchResult } from "@/lib/match-result-actions";
 import type { MatchSetupType } from "@prisma/client";
 
@@ -58,6 +58,7 @@ export default function PublicMatchScoreEditor({
         initialSet3AwayGames={match.set3AwayGames}
         updateMatchResult={updateMatchResult}
         clearMatchScore={clearMatchScore}
+        decidingSetIsSuperTiebreak={isBestOfThreeSuperTiebreak(matchSetupType)}
         scoresOnly
         compact
         submitLabel={hasScore ? "Update score" : "Enter score"}

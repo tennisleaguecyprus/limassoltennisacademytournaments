@@ -24,6 +24,8 @@ type MatchResultFormProps = {
   clearMatchScore?: (formData: FormData) => Promise<MatchResultActionState>;
   scoreInputLabel?: string;
   useSetsScoring?: boolean;
+  /** Label S3 as super tie-break when tournament uses match TB at 1-1. */
+  decidingSetIsSuperTiebreak?: boolean;
   compact?: boolean;
   /** When true, only set scores are editable (for public users). */
   scoresOnly?: boolean;
@@ -48,6 +50,7 @@ export default function MatchResultForm({
   updateMatchResult,
   clearMatchScore,
   compact = false,
+  decidingSetIsSuperTiebreak = false,
   scoresOnly = false,
   submitLabel = "Save",
 }: MatchResultFormProps) {
@@ -162,14 +165,20 @@ export default function MatchResultForm({
             className={inputClass}
           />
 
-          <span className="text-[10px] text-zinc-500">S3</span>
+          <span className="text-[10px] text-zinc-500">
+            {decidingSetIsSuperTiebreak ? "S3 (super TB)" : "S3"}
+          </span>
           <input
             name="set3HomeGames"
             type="number"
             min={0}
-            max={20}
+            max={decidingSetIsSuperTiebreak ? 50 : 20}
             placeholder="H"
-            title="Set 3 / super TB (only if 1-1)"
+            title={
+              decidingSetIsSuperTiebreak
+                ? "Super tie-break points (only if sets are 1-1). Counts as 1-0 in standings."
+                : "Set 3 (only if 1-1)"
+            }
             defaultValue={initialSet3HomeGames ?? ""}
             className={inputClass}
           />
@@ -178,9 +187,13 @@ export default function MatchResultForm({
             name="set3AwayGames"
             type="number"
             min={0}
-            max={20}
+            max={decidingSetIsSuperTiebreak ? 50 : 20}
             placeholder="A"
-            title="Set 3 / super TB away"
+            title={
+              decidingSetIsSuperTiebreak
+                ? "Super tie-break points (away). Counts as 1-0 in standings."
+                : "Set 3 away"
+            }
             defaultValue={initialSet3AwayGames ?? ""}
             className={inputClass}
           />

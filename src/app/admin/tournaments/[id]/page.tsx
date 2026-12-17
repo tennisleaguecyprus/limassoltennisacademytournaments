@@ -14,6 +14,7 @@ import {
   formatMatchSetupLabel,
   getMatchStandingContribution,
   isBestOfThree,
+  isBestOfThreeSuperTiebreak,
   parseMatchSetupType,
   resolveNumberOfSets,
 } from "@/lib/match-setup";
@@ -857,6 +858,7 @@ export default async function TournamentControlPage({ params, searchParams }: Pa
 
   const isDoubles = tournament.eventType === EventType.DOUBLES;
   const useSetsScoring = isBestOfThree(tournament.matchSetupType);
+  const decidingSetIsSuperTiebreak = isBestOfThreeSuperTiebreak(tournament.matchSetupType);
   const entryLabel = entriesLabel(tournament.eventType);
   const entryLabelLower = entriesLabel(tournament.eventType, false);
 
@@ -1288,6 +1290,7 @@ export default async function TournamentControlPage({ params, searchParams }: Pa
                                 updateMatchResult={updateMatchResult}
                                 clearMatchScore={clearMatchScore}
                                 useSetsScoring={useSetsScoring}
+                                decidingSetIsSuperTiebreak={decidingSetIsSuperTiebreak}
                                 submitLabel="Save / Correct"
                               />
                             </td>
@@ -1462,6 +1465,7 @@ export default async function TournamentControlPage({ params, searchParams }: Pa
                                               updateMatchResult={updateMatchResult}
                                               clearMatchScore={clearMatchScore}
                                               useSetsScoring={useSetsScoring}
+                                              decidingSetIsSuperTiebreak={decidingSetIsSuperTiebreak}
                                               compact
                                               submitLabel="Save / Correct"
                                             />

@@ -55,7 +55,7 @@ export function getMatchSetupRulesDescription(matchSetupType: MatchSetupType): s
     case MatchSetupType.BEST_OF_3:
       return "Best of 3 normal sets: first to 2 sets wins (2-0 or 2-1). Enter exact set scores (for example 6-4 6-2, or 6-4 3-6 7-5). The deciding set is a full set, not a match tie-break.";
     case MatchSetupType.BEST_OF_3_SUPER_TIEBREAK:
-      return "Best of 3 sets: first to 2 sets wins (2-0 or 2-1). Enter exact set scores (for example 6-4 6-2). If sets are 1-1, enter either a match tie-break (for example 10-8) or a full third set (for example 7-5). Standings use real games won/lost from those sets.";
+      return "Best of 3 sets: first to 2 sets wins (2-0 or 2-1). Enter exact set scores (for example 6-4 6-2). If sets are 1-1, play a match tie-break to 10 (for example 10-8). The tie-break is shown as played, but standings count it as 1-0 for games won/lost.";
     default:
       return "Normal Set: enter exact set scores (for example 6-4 6-2). Standings use real games won/lost.";
   }
@@ -282,14 +282,28 @@ export function getMatchStandingContribution(
   awayPoints: number;
 } | null {
   if (hasDetailedSetScores(match)) {
-    const homeGames =
-      (match.set1HomeGames ?? 0) +
-      (match.set2HomeGames ?? 0) +
-      (match.set3HomeGames ?? 0);
-    const awayGames =
-      (match.set1AwayGames ?? 0) +
-      (match.set2AwayGames ?? 0) +
-      (match.set3AwayGames ?? 0);
+    let homeGames = (match.set1HomeGames ?? 0) + (match.set2HomeGames ?? 0);
+    let awayGames = (match.set1AwayGames ?? 0) + (match.set2AwayGames ?? 0);
+
+    if (match.set3HomeGames != null && match.set3AwayGames != null) {
+      const set3Home = match.set3HomeGames;
+      const set3Away = match.set3AwayGames;
+      // Match tie-break points (e.g. 10-2) count as 1-0 for GW/GL standings.
+      if (
+        isBestOfThreeSuperTiebreak(matchSetupType) &&
+        isValidDecidingSuperTiebreak(set3Home, set3Away)
+      ) {
+        if (set3Home > set3Away) {
+          homeGames += 1;
+        } else {
+          awayGames += 1;
+        }
+      } else {
+        homeGames += set3Home;
+        awayGames += set3Away;
+      }
+    }
+
     const homeSets = match.homeSets ?? 0;
     const awaySets = match.awaySets ?? 0;
     const homeWon = homeSets > awaySets;
@@ -346,7 +360,11 @@ export function formatMatchScoreDisplay(
       parts.push(`${detailed.set2HomeGames}-${detailed.set2AwayGames}`);
     }
     if (detailed.set3HomeGames != null && detailed.set3AwayGames != null) {
-      parts.push(`${detailed.set3HomeGames}-${detailed.set3AwayGames}`);
+      const set3 = `${detailed.set3HomeGames}-${detailed.set3AwayGames}`;
+      const isSuperTb =
+        isBestOfThreeSuperTiebreak(matchSetupType) &&
+        isValidDecidingSuperTiebreak(detailed.set3HomeGames, detailed.set3AwayGames);
+      parts.push(isSuperTb ? `${set3} (TB)` : set3);
     }
     if (parts.length > 0) {
       return parts.join(" ");
